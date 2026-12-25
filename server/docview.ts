@@ -1003,7 +1003,7 @@ wireZoom((s)=>{doc.style.zoom=s;},()=>Math.min(1.5,(document.documentElement.cli
 const SLIDE_CSS = `body{background:#e9e9ee}.slides{padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .sw{position:relative;width:var(--sw,100%);flex:none}.slides{overflow-x:auto}
 .slide{position:relative;width:100%;background:#fff;color:#000;box-shadow:0 1px 4px rgba(0,0,0,.18);overflow:hidden;container-type:inline-size}
-.slide .sh{position:absolute;display:flex;flex-direction:column;overflow:hidden}.slide .sh.ctr{justify-content:center}.slide .sh.b{justify-content:flex-end}
+.slide .sh{position:absolute;display:flex;flex-direction:column;overflow:hidden}.slide .sh.ctr{justify-content:center}.slide .sh.b{justify-content:flex-end}.slide .sh.tbl{overflow:visible}
 .slide p{margin:0;line-height:1.15;white-space:pre-wrap;overflow-wrap:break-word}.slide .pic{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
 .slide .sh.chart svg{width:100%;height:100%;display:block}.slide .sh.chart .empty{font-size:1.2cqw;color:#777;padding:1cqw}
 .slide table{border-collapse:collapse;width:100%;height:100%}.slide table.grid{table-layout:fixed}.slide td{border:1px solid #bbb;padding:.3cqw .6cqw;vertical-align:top}
@@ -1352,7 +1352,9 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
           }
           t += '</tr>';
         }
-        h += `<div class="sh" style="${esc(pct(map(box)))}">${t}</table></div>`;
+        // The file's frame can be lower than its rows (PptxGenJS writes a fixed one); PowerPoint goes by the rows.
+        const rows = trs.reduce((sum, tr) => sum + Math.max(0, Number(tr.attrs.h) || 0), 0);
+        h += `<div class="sh tbl" style="${esc(pct(map({ ...box, h: Math.max(box.h, rows) })))}">${t}</table></div>`;
       } else if (n.name === 'grpSp') {
         const x = child(child(n, 'grpSpPr'), 'xfrm');
         const off = child(x, 'off');
