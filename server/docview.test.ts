@@ -658,17 +658,6 @@ test('pptx: crossed-out text shows crossed out', () => {
   assert.ok(html.includes('<span style="text-decoration:line-through">$100</span>$80<span style="text-decoration:underline line-through">both</span><span style="text-decoration:underline">under</span>'));
 });
 
-test('pptx: a table taller than its frame is not cut off', () => {
-  const table = (h: number) => `<p:graphicFrame><p:xfrm><a:off x="0" y="0"/><a:ext cx="1000" cy="200"/></p:xfrm><a:graphic><a:graphicData><a:tbl>${`<a:tr h="${h}"><a:tc/></a:tr>`.repeat(3)}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
-  const html = pptxPage('d.pptx', zip({
-    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldSz cx="1000" cy="1000"/><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
-    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
-    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${table(100) + table(0)}</p:spTree></p:cSld></p:sld>`,
-  }), '');
-  assert.deepEqual([...html.matchAll(/<div class="sh tbl" style="[^"]*height:([^"]*)">/g)].map((m) => m[1]), ['30%', '20%'], 'the rows set the height when they need more than the frame');
-  assert.match(html, /\.slide \.sh\.tbl\{overflow:visible\}/, 'rows that grow with their text show too');
-});
-
 test('docx: a viewer page that lays the document out in the page, from the libraries under the token', () => {
   const html = docxPage('r<x>.docx', '/preview/T/_dreamshift/', '');
   assert.ok(html.includes('src="/preview/T/_dreamshift/docx/dist/docx-preview.min.js"'));
@@ -923,6 +912,17 @@ test('pptx: a table keeps the column widths and row heights of the slide', () =>
     '<table class="grid"><colgroup><col style="width:12.5%"><col style="width:87.5%"></colgroup>', '<tr style="height:25%">', '<tr style="height:75%">',
     '<table>', '<tr>',
   ], 'a grid without usable widths is left to the browser');
+});
+
+test('pptx: a table taller than its frame is not cut off', () => {
+  const table = (h: number) => `<p:graphicFrame><p:xfrm><a:off x="0" y="0"/><a:ext cx="1000" cy="200"/></p:xfrm><a:graphic><a:graphicData><a:tbl>${`<a:tr h="${h}"><a:tc/></a:tr>`.repeat(3)}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldSz cx="1000" cy="1000"/><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
+    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${table(100) + table(0)}</p:spTree></p:cSld></p:sld>`,
+  }), '');
+  assert.deepEqual([...html.matchAll(/<div class="sh tbl" style="[^"]*height:([^"]*)">/g)].map((m) => m[1]), ['30%', '20%'], 'the rows set the height when they need more than the frame');
+  assert.match(html, /\.slide \.sh\.tbl\{overflow:visible\}/, 'rows that grow with their text show too');
 });
 
 test('fontStack keeps a long font name whole at 64 characters', () => {
