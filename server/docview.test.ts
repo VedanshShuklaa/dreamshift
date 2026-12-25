@@ -658,6 +658,16 @@ test('pptx: crossed-out text shows crossed out', () => {
   assert.ok(html.includes('<span style="text-decoration:line-through">$100</span>$80<span style="text-decoration:underline line-through">both</span><span style="text-decoration:underline">under</span>'));
 });
 
+test('pptx: the slide number, date and footer have no bullet', () => {
+  const box = (type: string, text: string) => `<p:sp><p:nvSpPr><p:nvPr><p:ph type="${type}" idx="4"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></a:xfrm></p:spPr><p:txBody><a:p><a:fld type="slidenum"><a:t>${text}</a:t></a:fld></a:p></p:txBody></p:sp>`;
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
+    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${box('sldNum', '2') + box('dt', '24 Dec') + box('ftr', 'Review')}</p:spTree></p:cSld></p:sld>`,
+  }), '');
+  assert.deepEqual([...html.matchAll(/<p style="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]), ['2', '24 Dec', 'Review']);
+});
+
 test('docx: a viewer page that lays the document out in the page, from the libraries under the token', () => {
   const html = docxPage('r<x>.docx', '/preview/T/_dreamshift/', '');
   assert.ok(html.includes('src="/preview/T/_dreamshift/docx/dist/docx-preview.min.js"'));
