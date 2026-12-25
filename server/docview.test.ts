@@ -639,6 +639,16 @@ test('pptx: a numbered list shows its numbers, level by level', () => {
   assert.deepEqual([autoNumber(28, 'alphaUcPeriod'), autoNumber(1994, 'romanLcParenBoth'), autoNumber(3, 'arabicPlain'), autoNumber(3, 'circleNumDbPlain')], ['AB.', '(mcmxciv)', '3', '3.']);
 });
 
+test('pptx: a bullet the author set shows in a plain text box', () => {
+  const p = (text: string, bu = '') => `<a:p><a:pPr>${bu}</a:pPr><a:r><a:t>${text}</a:t></a:r></a:p>`;
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
+    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree><p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></a:xfrm></p:spPr><p:txBody>${p('Agenda') + p('Plan', '<a:buChar char="•"/>')}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`,
+  }), '');
+  assert.deepEqual([...html.matchAll(/<p style="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]!.replace('\u2002', ' ')), ['Agenda', '• Plan']);
+});
+
 test('pptx: crossed-out text shows crossed out', () => {
   const html = pptxPage('d.pptx', zip({
     'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,

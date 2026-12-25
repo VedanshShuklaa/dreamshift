@@ -1253,8 +1253,9 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
       }
       const auto = child(pPr, 'buAutoNum');
       let bu = child(pPr, 'buChar')?.attrs.char;
-      // A number is always the author's own, so it shows in a plain text box too. A level counts on past the levels
-      // under it and starts again after another kind of paragraph; an empty paragraph has no number and changes nothing.
+      // A number or bullet set here is always the author's own, so it shows in a plain text box too. A level counts on past
+      // the levels under it and starts again after another kind of paragraph; an empty paragraph has no number and changes
+      // nothing.
       if (inner.trim()) {
         for (const l of counts.keys()) if (l > lvl || (l === lvl && !auto)) counts.delete(l);
         if (auto) {
@@ -1266,7 +1267,7 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
           bu = autoNumber(n, auto.attrs.type);
         }
       }
-      const hasBullet = inner.trim() && (auto || (bullets && !child(pPr, 'buNone') && kind !== 'title'));
+      const hasBullet = inner.trim() && (bu || (bullets && !child(pPr, 'buNone') && kind !== 'title'));
       const end = child(p, 'endParaRPr')?.attrs.sz;
       const style = [`font-size:${fs(first ?? (end ? Number(end) : base))}`, algn === 'ctr' ? 'text-align:center' : algn === 'r' ? 'text-align:right' : algn === 'just' ? 'text-align:justify' : '', lvl || hasBullet ? `padding-left:${lvl * 3 + (hasBullet ? 2 : 0)}cqw;text-indent:${hasBullet ? -1.6 : 0}cqw` : ''].filter(Boolean).join(';');
       h += `<p style="${esc(style)}">${hasBullet ? `${esc(bu ?? '•')} ` : ''}${inner || '&#8203;'}</p>`;
