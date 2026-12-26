@@ -720,6 +720,18 @@ test('pptx: a bullet the author set shows in a plain text box', () => {
   assert.deepEqual([...html.matchAll(/<p style="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]!.replace('\u2002', ' ')), ['Agenda', '• Plan']);
 });
 
+test('pptx: a Wingdings bullet shows as its symbol, not as the letter under it', () => {
+  const p = (font: string, char: string, text: string) => `<a:p><a:pPr><a:buFont typeface="${font}"/><a:buChar char="${char}"/></a:pPr><a:r><a:t>${text}</a:t></a:r></a:p>`;
+  // PowerPoint writes the letter, LibreOffice the private-use character.
+  const list = p('Wingdings', 'ü', 'Done') + p('Wingdings', 'q', 'Open') + p('Wingdings', '\uf0d8', 'Next') + p('Symbol', '\uf0b7', 'Point') + p('Arial', '–', 'Dash');
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
+    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree><p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></a:xfrm></p:spPr><p:txBody>${list}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`,
+  }), '');
+  assert.deepEqual([...html.matchAll(/<p style="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]!.replace('\u2002', ' ')), ['✓ Done', '❑ Open', '➢ Next', '• Point', '– Dash']);
+});
+
 test('pptx: crossed-out text shows crossed out', () => {
   const html = pptxPage('d.pptx', zip({
     'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,

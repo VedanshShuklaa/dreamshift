@@ -996,6 +996,10 @@ export function safeLinks(html: string): string {
   return html.replace(/\shref="([^"]*)"/gi, (m, href: string) => (/^(https?:|mailto:|tel:|#)/i.test(href.replace(/&amp;/g, '&').trim()) ? m : ''));
 }
 
+/** The bullets Word and PowerPoint take from the Symbol and Wingdings fonts, as characters other fonts have: their own
+ *  private-use characters show as nothing or as a box without those fonts. */
+const PUA: Record<string, string> = { '\uf0b7': '•', '\uf0a7': '▪', '\uf071': '❑', '\uf076': '❖', '\uf0d8': '➢', '\uf0fc': '✓', '\uf06e': '■', '\uf0a8': '○' };
+
 /** The Word viewer page: docx-preview lays the document out in the page as Word pages (its styles, fonts, colours,
  *  headers and footers), scaled to the pane. `lib` as for `pdfPage`. */
 export function docxPage(name: string, lib: string, shim: string, size?: number): string {
@@ -1011,8 +1015,7 @@ const doc=$("doc");
 await window.docx.renderAsync(blob,doc,undefined,{className:"docx",inWrapper:true,breakPages:true,useBase64URL:true,renderComments:false,renderAltChunks:false,experimental:false});
 for(const a of doc.querySelectorAll("a[href]")){if(!/^(https?:|mailto:|tel:|#)/i.test(a.getAttribute("href").trim()))a.removeAttribute("href");else if(!/^#/.test(a.getAttribute("href")))a.target="_blank";}
 for(const s of doc.querySelectorAll("script,iframe,object,embed"))s.remove();
-// Word writes bullets as Symbol/Wingdings private-use characters; without those fonts they show as nothing.
-const PUA={"\uf0b7":"\u2022","\uf0a7":"\u25aa","\uf076":"\u2756","\uf0d8":"\u27a2","\uf0fc":"\u2713","\uf06e":"\u25a0","\uf0a8":"\u25cb"};
+const PUA=${JSON.stringify(PUA)};
 for(const st of document.querySelectorAll("style"))if(/[\uf000-\uf0ff]/.test(st.textContent))st.textContent=st.textContent.replace(/[\uf000-\uf0ff]/g,(c)=>PUA[c]||"\u2022");
 const width=()=>Math.max(...[...doc.querySelectorAll("section.docx")].map(s=>s.offsetWidth),1);
 wireZoom((s)=>{doc.style.zoom=s;},()=>Math.min(1.5,(document.documentElement.clientWidth-16)/width()));
@@ -1283,6 +1286,9 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
       }
       const auto = child(pPr, 'buAutoNum');
       let bu = child(pPr, 'buChar')?.attrs.char;
+      // PowerPoint writes a Wingdings bullet as the letter under it ("ü" is a check mark), LibreOffice as Word does.
+      if (child(pPr, 'buFont')?.attrs.typeface?.startsWith('Wingdings')) bu = bu?.replace(/[\x21-\xff]/, (c) => String.fromCharCode(0xf000 + c.charCodeAt(0)));
+      bu = bu?.replace(/[\uf000-\uf0ff]/, (c) => PUA[c] ?? '•');
       // A number or bullet set here is always the author's own, so it shows in a plain text box too. A level counts on past
       // the levels under it and starts again after another kind of paragraph; an empty paragraph has no number and changes
       // nothing.

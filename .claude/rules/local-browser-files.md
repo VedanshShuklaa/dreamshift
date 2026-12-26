@@ -24,7 +24,7 @@ PowerPoint chart previews (`server/pptxchart.ts`): literal series names appear i
 
 Body placeholders on a slide show a bullet by default, as in PowerPoint; the subtitle, slide number, date and footer do not (`slideHtml` in `server/docview.ts`). Test `server/docview.test.ts`.
 
-Numbered lists on a slide (`a:buAutoNum`, `autoNumber` in `server/docview.ts`) show their numbers, letters or Roman numerals, in a plain text box too. Each level counts on past the levels under it and starts again after another kind of paragraph; `startAt` sets the first number. A bullet set on the paragraph itself (`a:buChar`) shows in a text box and a table cell too. Test `server/docview.test.ts`.
+Numbered lists on a slide (`a:buAutoNum`, `autoNumber` in `server/docview.ts`) show their numbers, letters or Roman numerals, in a plain text box too. Each level counts on past the levels under it and starts again after another kind of paragraph; `startAt` sets the first number. A bullet set on the paragraph itself (`a:buChar`) shows in a text box and a table cell too. A bullet of the Wingdings font (a check mark is its letter `ü`) shows as its symbol, by the table the Word page uses too (`PUA`). Test `server/docview.test.ts`.
 
 A PowerPoint chart uses the earliest series label at each category position. Longer series supply labels for categories beyond those in the earlier series. Numbers there (dates are serial numbers in the file) are shown with their Excel format, as in a sheet: 45292 with `m/d/yyyy` is 2024-01-01. Tests `server/docview.test.ts` and `server/pptxchart.test.ts`.
 
