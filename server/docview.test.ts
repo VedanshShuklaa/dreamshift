@@ -995,6 +995,26 @@ test('pptx: a layout can hide the shapes of its master, a slide those of both', 
   assert.deepEqual(shown(' showMasterSp="0"', ''), ['Own']);
 });
 
+test('pptx: text under a subtitle takes what its layout leaves open from the master, not from the subtitle', () => {
+  const sp = (ph: string, place: string, body = '') => `<p:sp><p:nvSpPr><p:nvPr><p:ph ${ph}/></p:nvPr></p:nvSpPr><p:spPr>${place}</p:spPr><p:txBody>${body}</p:txBody></p:sp>`;
+  const at = (y: number) => `<a:xfrm><a:off x="0" y="${y}"/><a:ext cx="100" cy="10"/></a:xfrm>`;
+  const p = (text: string) => `<a:p><a:r><a:t>${text}</a:t></a:r></a:p>`;
+  const part = (name: string, shapes: string) => `<p:${name} xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${shapes}</p:spTree></p:cSld></p:${name}>`;
+  const rel = (type: string, target: string) => `<Relationships><Relationship Id="rId1" Type="${R}/${type}" Target="${target}"/></Relationships>`;
+  const purple = '<a:lstStyle><a:lvl1pPr><a:defRPr><a:solidFill><a:srgbClr val="7030A0"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>';
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="100" cy="100"/></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': rel('slide', 'slides/slide1.xml'),
+    'ppt/slides/slide1.xml': part('sld', sp('idx="1"', '', p('Revenue grew')) + sp('type="body" idx="13"', '', p('By region'))),
+    'ppt/slides/_rels/slide1.xml.rels': rel('slideLayout', '../slideLayouts/slideLayout1.xml'),
+    'ppt/slideLayouts/slideLayout1.xml': part('sldLayout', sp('idx="1"', '') + sp('type="body" idx="13"', at(10), purple)),
+    'ppt/slideLayouts/_rels/slideLayout1.xml.rels': rel('slideMaster', '../slideMasters/slideMaster1.xml'),
+    'ppt/slideMasters/slideMaster1.xml': part('sldMaster', sp('type="body" idx="1"', at(20))),
+  }), '');
+  const look = (text: string) => html.split('<div class="sh').find((x) => x.includes(text))?.match(/top:\d+%|#7030A0/g);
+  assert.deepEqual([look('By region'), look('Revenue grew')], [['top:10%', '#7030A0'], ['top:20%']]);
+});
+
 test('docx: embedded HTML (altChunk) is not rendered', () => {
   assert.ok(docxPage('a.docx', '/L/', '').includes('renderAltChunks:false'));
 });

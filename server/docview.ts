@@ -1282,8 +1282,11 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
   const lookup = (ph: XmlNode): Ph => {
     const type = ph.attrs.type ?? 'body';
     const alt = type === 'ctrTitle' ? 'title' : type === 'subTitle' ? 'body' : type;
+    // What its own placeholder on the layout leaves open comes from the master, never from another one of the layout: text
+    // under a subtitle would take the subtitle's colour, size and place.
+    const own = (ph.attrs.idx ? lay.byIdx.get(ph.attrs.idx) : undefined) ?? lay.byType.get(type) ?? lay.byType.get(alt);
     const pick = (k: 'box' | 'size' | 'anchor' | 'algn' | 'color') =>
-      (ph.attrs.idx ? lay.byIdx.get(ph.attrs.idx)?.[k] : undefined) ?? lay.byType.get(type)?.[k] ?? lay.byType.get(alt)?.[k] ?? mas.byType.get(type)?.[k] ?? mas.byType.get(alt)?.[k];
+      own?.[k] ?? mas.byType.get(type)?.[k] ?? mas.byType.get(alt)?.[k];
     return { box: pick('box') as ShapeBox | undefined, size: pick('size') as number | undefined, anchor: pick('anchor') as string | undefined, algn: pick('algn') as string | undefined, color: pick('color') as string | undefined };
   };
   const fs = (hundredths: number) => `${((hundredths / 100) * 12700 * 100) / cx}cqw`;
