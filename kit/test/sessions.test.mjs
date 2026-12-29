@@ -332,6 +332,17 @@ test('Claude Code: an incomplete newer copy does not block importing a listed se
   assert.equal((await showSession('claude', id, { home }))?.title, 'Login page')
 })
 
+test('Claude Code: a session larger than one string can hold comes in', async (t) => {
+  const home = fakeHome()
+  // What Node answers for a file over 512 MB, without writing one here.
+  const read = fs.readFileSync
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => {
+    if (String(file).endsWith('.jsonl')) throw Object.assign(new Error('Cannot create a string longer than 0x1fffffe8 characters'), { code: 'ERR_STRING_TOO_LONG' })
+    return read(file, ...rest)
+  })
+  assert.deepEqual((await showSession('claude', 'aaaaaaaa-1111', { home }))?.messages.map((m) => m.text), ['Build the login page', 'On it.\n\nDone.'])
+})
+
 test('a title or message cut at its limit never ends in half an emoji', async () => {
   const at = new Date().toISOString()
   const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/

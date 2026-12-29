@@ -102,14 +102,6 @@ function headTail(file, n = 128 * 1024) {
   }
 }
 
-function readLines(file) {
-  try {
-    return fs.readFileSync(file, 'utf8').split('\n')
-  } catch {
-    return []
-  }
-}
-
 /** One JSON line → its entry (an entry parsed already passes through), else null. */
 function parse(line) {
   if (!line) return null
@@ -174,6 +166,25 @@ export function readClaude(lines, id) {
     meta: { engine: 'claude', id, cwd, title: oneLine(title || summary || first || 'Claude Code session'), at: last, messages: messages.length },
     messages,
   }
+}
+
+/** The entries of a transcript that `readClaude` reads, of the messages only the text. Streamed line by line, as a
+ *  rollout: screenshots and tool output can make a transcript larger than one string can hold. */
+async function claudeEntries(file) {
+  const input = fs.createReadStream(file)
+  const out = []
+  try {
+    for await (const line of jsonLines(input)) {
+      const e = parse(line)
+      if (e?.message) out.push({ ...e, toolUseResult: undefined, message: { content: textOf(e.message.content) } })
+      else if (e?.customTitle || e?.aiTitle || e?.summary) out.push(e)
+    }
+  } catch {
+    return []
+  } finally {
+    input.destroy()
+  }
+  return out
 }
 
 function claudeFiles(home) {
@@ -561,7 +572,7 @@ export async function showSession(engine, id, { home = os.homedir() } = {}) {
       .filter((x) => path.basename(x, '.jsonl') === id)
       .sort((a, b) => mtime(b) - mtime(a))
     for (const file of copies) {
-      r = readClaude(readLines(file), id)
+      r = readClaude(await claudeEntries(file), id)
       if (r) break
     }
   } else if (engine === 'codex') {
